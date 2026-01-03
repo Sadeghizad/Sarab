@@ -1,0 +1,28 @@
+import React from 'react';
+
+export default function ProjectGrid() {
+  return (
+    <div className="project-container">
+      <div className="sidebar">
+        <h3>Projects</h3>
+        <div className="project-list">
+          {/* Projects will appear here after selection */}
+        </div>
+      </div>
+      
+      <div className="main-content">
+        <div className="project-cards">
+          {/* Project cards from screenshot 2 */}
+          <div className="project-card">Project 1</div>
+          <div className="project-card">Project 2</div>
+          <div className="project-card">Project 3</div>
+        </div>
+      </div>
+      
+      <div className="chat-container">
+        <h3>Chats</h3>
+        {/* Chat interface would go here */}
+      </div>
+    </div>
+  );
+}

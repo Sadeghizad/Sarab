@@ -1,0 +1,14 @@
+import React from 'react';
+import Header from './Header';
+import ProjectGrid from './ProjectGrid'; // We'll create this next
+
+export default function MainLayout() {
+  return (
+    <div className="app-container">
+      <Header />
+      <main className="main-content">
+        <ProjectGrid /> {/* Shows project boxes by default */}
+      </main>
+    </div>
+  );
+}

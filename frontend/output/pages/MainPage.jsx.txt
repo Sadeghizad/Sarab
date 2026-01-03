@@ -1,0 +1,431 @@
+import React, { useEffect, useState } from 'react';
+import { useAuth } from '../context/AuthContext';
+import { useModal } from '../context/ModalContext';
+// import '../styles/main.css'; // Import the CSS styles
+
+export default function MainPage() {
+  const { currentUser, logout } = useAuth();
+  const { modals, openModal, closeModal } = useModal();
+  const [activeProjectId, setActiveProjectId] = useState(null);
+  const [projects, setProjects] = useState([]);
+  const [chatHistory, setChatHistory] = useState({});
+  const [projectFiles, setProjectFiles] = useState({});
+
+  // Load initial projects and chat history from localStorage
+  useEffect(() => {
+    // Load projects
+    const savedProjects = localStorage.getItem('roya_projects_v1');
+    if (savedProjects) {
+      setProjects(JSON.parse(savedProjects));
+    }
+    
+    // Load chat history
+    const savedChatHistory = localStorage.getItem('roya_chat_history_v1');
+    if (savedChatHistory) {
+      setChatHistory(JSON.parse(savedChatHistory));
+    }
+    
+    // Load project files
+    const savedProjectFiles = localStorage.getItem('roya_project_files_v1');
+    if (savedProjectFiles) {
+      setProjectFiles(JSON.parse(savedProjectFiles));
+    }
+    
+    // Load active project
+    const savedActiveProject = localStorage.getItem('roya_active_project');
+    if (savedActiveProject) {
+      setActiveProjectId(savedActiveProject);
+    }
+  }, []);
+
+  // Handle project selection
+  const handleProjectSelect = (projectId) => {
+    setActiveProjectId(projectId);
+    localStorage.setItem('roya_active_project', projectId);
+  };
+
+  // Handle plans button click
+  const handlePlansClick = () => {
+    openModal('plans');
+  };
+
+  // Handle settings button click
+  const handleSettingsClick = () => {
+    openModal('settings');
+  };
+
+  // Create new project
+  const createNewProject = (name, description) => {
+    const now = new Date();
+    const projectId = 'project_' + Date.now();
+    const newProject = {
+      id: projectId,
+      name: name,
+      description: description,
+      created: now.toISOString(),
+      lastModified: now.toISOString()
+    };
+    
+    // Update projects state
+    const updatedProjects = [...projects, newProject];
+    setProjects(updatedProjects);
+    localStorage.setItem('roya_projects_v1', JSON.stringify(updatedProjects));
+    
+    // Initialize chat history for new project
+    const newChatHistory = {
+      ...chatHistory,
+      [projectId]: [
+        {
+          sender: 'bot',
+          text: `Welcome to "${name}"! I'm Roya AI. Describe what kind of video you'd like to create, and I'll help you generate it.`,
+          timestamp: now.toISOString()
+        }
+      ]
+    };
+    setChatHistory(newChatHistory);
+    localStorage.setItem('roya_chat_history_v1', JSON.stringify(newChatHistory));
+    
+    // Initialize files for new project
+    const newProjectFiles = {
+      ...projectFiles,
+      [projectId]: []
+    };
+    setProjectFiles(newProjectFiles);
+    localStorage.setItem('roya_project_files_v1', JSON.stringify(newProjectFiles));
+    
+    // Set as active project
+    handleProjectSelect(projectId);
+  };
+
+  // Add message to chat
+  const addMessageToChat = (projectId, message, sender) => {
+    if (!chatHistory[projectId]) return;
+    
+    const now = new Date();
+    const newMessage = {
+      text: message,
+      sender: sender,
+      timestamp: now.toISOString()
+    };
+    
+    const updatedChatHistory = {
+      ...chatHistory,
+      [projectId]: [...chatHistory[projectId], newMessage]
+    };
+    
+    setChatHistory(updatedChatHistory);
+    localStorage.setItem('roya_chat_history_v1', JSON.stringify(updatedChatHistory));
+  };
+
+  // Get active project
+  const activeProject = projects.find(project => project.id === activeProjectId);
+
+  return (
+    <div className="app-container">
+      {/* Header */}
+      <header>
+        <div className="header-left">
+          <button className="home-btn active" id="homeBtn">
+            <i className="fa-solid fa-house"></i>
+          </button>
+          <div className="mode-toggle-wrapper">
+            <span>Normal</span>
+            <label className="switch">
+              <input type="checkbox" id="modeToggle" />
+              <span className="slider"></span>
+            </label>
+            <span>Adv</span>
+          </div>
+          <div className="nav-tabs" id="navContainer">
+            <button className="tab-btn active" data-tab="generate">Generate</button>
+            <button className="tab-btn advanced-only" data-tab="image">Image</button>
+            <button className="tab-btn advanced-only" data-tab="sound">Sound</button>
+            <button className="tab-btn advanced-only" data-tab="music">Music</button>
+            <button className="tab-btn advanced-only" data-tab="video">Video</button>
+          </div>
+        </div>
+        <div className="header-right">
+          <button className="plans-btn" onClick={handlePlansClick}>
+            <i className="fa-solid fa-rocket"></i> Plans
+          </button>
+          <button className="settings-btn" onClick={handleSettingsClick}>
+            <i className="fa-solid fa-gear"></i>
+          </button>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <span style={{ fontSize: '14px', color: 'var(--text-muted)' }}>
+              {currentUser?.name || 'User'}
+            </span>
+            <button 
+              className="logout-btn"
+              onClick={logout}
+              style={{ 
+                background: 'none', 
+                border: 'none', 
+                color: 'var(--text-muted)',
+                cursor: 'pointer'
+              }}
+            >
+              <i className="fa-solid fa-arrow-right-from-bracket"></i>
+            </button>
+          </div>
+        </div>
+      </header>
+
+      {/* Main Layout */}
+      <div className="main-container">
+        {/* Dashboard View */}
+        <div className="dashboard-view active" id="dashboardView">
+          <div className="dashboard-header">
+            <h1 className="dashboard-title">Your Projects</h1>
+            <p className="dashboard-subtitle">Select a project to continue working or create a new one</p>
+          </div>
+          <div className="projects-grid" id="projectsGrid">
+            {projects.length === 0 ? (
+              <div className="empty-dashboard" id="emptyDashboard">
+                <i className="fa-solid fa-video empty-dashboard-icon"></i>
+                <h3>No Projects Found</h3>
+                <p>Get started by creating your first AI video project. You can generate videos from text prompts, upload reference materials, and collaborate with Roya AI.</p>
+                <button className="create-project-btn" onClick={() => openModal('createProject')}>
+                  <i className="fa-solid fa-plus"></i> Create New Project
+                </button>
+              </div>
+            ) : (
+              projects.map(project => (
+                <div className="project-card" key={project.id} onClick={() => handleProjectSelect(project.id)}>
+                  <div className="project-icon">
+                    <i className="fa-solid fa-video"></i>
+                  </div>
+                  <h3 className="project-name">{project.name}</h3>
+                  <p className="project-description">{project.description || 'No description provided'}</p>
+                  <div className="project-meta">
+                    <span><i className="fa-solid fa-clock"></i> Last modified: {new Date(project.lastModified).toLocaleDateString()}</span>
+                  </div>
+                  <div className="project-actions">
+                    <button className="open-project-btn" onClick={(e) => { e.stopPropagation(); handleProjectSelect(project.id); }}>
+                      <i className="fa-solid fa-arrow-right"></i> Open Project
+                    </button>
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+        </div>
+        
+        {/* Project View (conditionally rendered) */}
+        {activeProjectId && (
+          <>
+            <aside className="chat-panel" id="chatPanel">
+              <div className="chat-header">
+                <div className="active-project-info">
+                  <div className="chat-header-title">
+                    <div className="project-name">
+                      <i className="fa-solid fa-video" style={{ color: 'var(--accent-yellow)' }}></i>
+                      <span id="activeProjectName">{activeProject?.name || 'Select a project to start'}</span>
+                    </div>
+                    <div className="project-description" id="activeProjectDescription">
+                      {activeProject?.description || 'No description'}
+                    </div>
+                  </div>
+                </div>
+                <div className="chat-header-actions">
+                  <button className="chat-header-btn" title="Clear Chat">
+                    <i className="fa-solid fa-trash"></i>
+                  </button>
+                  <button className="chat-header-btn" title="Settings">
+                    <i className="fa-solid fa-gear"></i>
+                  </button>
+                </div>
+              </div>
+              <div className="chat-window" id="chatMessages">
+                {chatHistory[activeProjectId]?.map((msg, index) => (
+                  <div key={index} className={`message ${msg.sender}-message`}>
+                    <div className="message-content">{msg.text}</div>
+                    <div className="message-time">
+                      {new Date(msg.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                    </div>
+                  </div>
+                ))}
+              </div>
+              <div className="chat-container">
+                <div className="drag-overlay" id="dragOverlay" style={{ display: 'none' }}>
+                  <i className="fa-solid fa-file-arrow-up drag-overlay-icon"></i>
+                  <div className="drag-overlay-text">Drop your files here</div>
+                  <div className="drag-overlay-subtext">Supported: .txt, .pdf, .docx, .mp4, .png, .jpg</div>
+                </div>
+                <div className="file-chips-container" id="fileChipsContainer">
+                  {projectFiles[activeProjectId]?.map(file => (
+                    <div className="file-chip" key={file.id} data-id={file.id}>
+                      <i className={`file-chip-icon ${getFileIcon(file.type)}`}></i>
+                      <div className="file-chip-name">{file.name}</div>
+                      <span className="file-chip-size">({file.size})</span>
+                      <button className="file-chip-remove" data-id={file.id}>
+                        <i className="fa-solid fa-xmark"></i>
+                      </button>
+                      {file.status === 'uploading' && (
+                        <div className="upload-progress">
+                          <div className="progress-bar" style={{ width: `${file.progress}%` }}></div>
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                </div>
+                <div className="input-bar">
+                  <button className="attach-btn" id="attachBtn">
+                    <i className="fa-solid fa-paperclip"></i>
+                  </button>
+                  <textarea 
+                    className="chat-input" 
+                    placeholder="Describe what you want to create..." 
+                    rows="1"
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' && !e.shiftKey) {
+                        e.preventDefault();
+                        const message = e.target.value.trim();
+                        if (message) {
+                          addMessageToChat(activeProjectId, message, 'user');
+                          e.target.value = '';
+                        }
+                      }
+                    }}
+                  ></textarea>
+                  <button className="mic-btn">
+                    <i className="fa-solid fa-microphone"></i>
+                  </button>
+                  <button className="send-btn" id="sendBtn">
+                    <i className="fa-solid fa-arrow-up"></i>
+                  </button>
+                </div>
+              </div>
+            </aside>
+            <div className="viewport" id="viewport">
+              <div className="viewport-placeholder">3D Viewport</div>
+            </div>
+            <aside className="feature-tree" id="featureTree">
+              <div className="tree-header">
+                <span>Projects</span>
+                <div className="tree-actions">
+                  <button className="tree-btn" title="Collapse All" id="collapseAllBtn">
+                    <i className="fa-solid fa-compress-alt"></i>
+                  </button>
+                  <button className="tree-btn" title="Refresh" id="refreshBtn">
+                    <i className="fa-solid fa-rotate"></i>
+                  </button>
+                  <button className="tree-btn" title="Filter">
+                    <i className="fa-solid fa-filter"></i>
+                  </button>
+                </div>
+              </div>
+              <div className="tree-content" id="treeContainer">
+                <ul className="tree-ul" id="projectTree">
+                  {projects.map(project => (
+                    <li className="tree-node" key={project.id} data-id={project.id}>
+                      <div 
+                        className={`tree-item ${activeProjectId === project.id ? 'active' : ''}`} 
+                        data-id={project.id}
+                        onClick={() => handleProjectSelect(project.id)}
+                      >
+                        <i className="folder-icon fa-solid fa-video"></i>
+                        <span className="tree-name" data-id={project.id}>{project.name}</span>
+                        <span className="tree-meta">
+                          {new Date(project.created).toLocaleDateString()}
+                        </span>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+                {projects.length === 0 && (
+                  <div className="tree-empty" id="emptyState">
+                    <div className="no-projects-container">
+                      <i className="fa-regular fa-folder-open no-projects-icon"></i>
+                      <div className="no-projects-title">No Projects Yet</div>
+                      <div className="no-projects-text">Create your first project to start generating AI videos and managing your creations.</div>
+                      <button className="create-first-project-btn" onClick={() => openModal('createProject')}>
+                        <i className="fa-solid fa-plus"></i> Create Your First Project
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+              <div className="tree-footer">
+                <button className="tree-footer-btn" id="newProjectBtn" onClick={() => openModal('createProject')}>
+                  <i className="fa-solid fa-plus"></i> New Project
+                </button>
+              </div>
+            </aside>
+          </>
+        )}
+      </div>
+
+      {/* Create Project Modal */}
+      {modals.createProject && (
+        <div className="modal-overlay" style={{ display: 'flex' }}>
+          <div className="modal-content">
+            <button className="close-modal" onClick={() => closeModal('createProject')}>&times;</button>
+            <div className="modal-header">
+              <h2 className="modal-title">Create New Project</h2>
+              <p className="modal-subtitle">Start a new AI video generation project with its own chat history</p>
+            </div>
+            <form id="createProjectForm" onSubmit={(e) => {
+              e.preventDefault();
+              const name = document.getElementById('projectName').value;
+              const description = document.getElementById('projectDescription').value;
+              createNewProject(name, description);
+              closeModal('createProject');
+            }}>
+              <div className="input-group">
+                <label htmlFor="projectName">Project Name</label>
+                <input 
+                  type="text" 
+                  id="projectName" 
+                  className="input-control" 
+                  placeholder="e.g., Summer Campaign Video" 
+                  required
+                />
+                <div className="form-error" id="nameError" style={{ display: 'none' }}>Project name cannot be empty</div>
+              </div>
+              <div className="input-group">
+                <label htmlFor="projectDescription">Description (optional)</label>
+                <textarea 
+                  id="projectDescription" 
+                  className="input-control input-description" 
+                  placeholder="Describe what you want to create..."
+                ></textarea>
+              </div>
+              <div className="modal-actions">
+                <button 
+                  type="button" 
+                  className="btn btn-secondary" 
+                  onClick={() => closeModal('createProject')}
+                >
+                  Cancel
+                </button>
+                <button type="submit" className="btn btn-primary">
+                  <i className="fa-solid fa-magic"></i> Create Project
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// Helper function to get file icons
+function getFileIcon(mimeType) {
+  switch(mimeType) {
+    case 'text/plain':
+      return 'fa-regular fa-file-lines';
+    case 'application/pdf':
+      return 'fa-regular fa-file-pdf';
+    case 'application/vnd.openxmlformats-officedocument.wordprocessingml.document':
+      return 'fa-regular fa-file-word';
+    case 'video/mp4':
+      return 'fa-regular fa-file-video';
+    case 'image/png':
+    case 'image/jpeg':
+      return 'fa-regular fa-file-image';
+    default:
+      return 'fa-regular fa-file';
+  }
+}

@@ -1,0 +1,39 @@
+import React, { createContext, useContext, useState } from 'react';
+
+const ModalContext = createContext();
+
+export function useModal() {
+  return useContext(ModalContext);
+}
+
+export function ModalProvider({ children }) {
+  const [isOpen, setIsOpen] = useState({
+    plans: false,
+    settings: false
+  });
+
+  const openModal = (modalName) => {
+    setIsOpen(prev => ({ ...prev, [modalName]: true }));
+  };
+
+  const closeModal = (modalName) => {
+    setIsOpen(prev => ({ ...prev, [modalName]: false }));
+  };
+
+  const toggleModal = (modalName) => {
+    setIsOpen(prev => ({ ...prev, [modalName]: !prev[modalName] }));
+  };
+
+  const value = {
+    modals: isOpen,
+    openModal,
+    closeModal,
+    toggleModal
+  };
+
+  return (
+    <ModalContext.Provider value={value}>
+      {children}
+    </ModalContext.Provider>
+  );
+}

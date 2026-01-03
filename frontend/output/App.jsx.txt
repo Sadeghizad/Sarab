@@ -1,0 +1,26 @@
+import React from 'react';
+import { AuthProvider } from './context/AuthContext';
+import { ModalProvider } from './context/ModalContext';
+
+// Import layout & modals
+import MainLayout from './components/layout/MainLayout';
+import PlansModal from './components/modals/PlansModal';
+import SettingsModal from './components/modals/SettingsModal';
+
+// Optional: If you don't have MainLayout yet, use a temporary layout (see below)
+// import ProjectGrid from './components/layout/ProjectGrid';
+
+export default function App() {
+  return (
+    <AuthProvider>
+      <ModalProvider>
+        {/* Main UI (only visible when modals are closed) */}
+        <MainLayout />
+
+        {/* Modals (rendered but hidden by CSS/JS when not open) */}
+        <PlansModal />
+        <SettingsModal />
+      </ModalProvider>
+    </AuthProvider>
+  );
+}
